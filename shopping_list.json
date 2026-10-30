@@ -1,0 +1,81 @@
+[
+    {
+        "id": "f53883d7-3f73-4070-87a3-de29ae5f9375",
+        "user_id": "123",
+        "title": "Peanut Butter Banana Smoothie, Egg Fried Rice",
+        "items": [
+            {
+                "id": "1baeba39-3ca0-41d5-866f-dc02ee3ed3bc",
+                "name": "Banana (1.0piece)",
+                "checked": true
+            },
+            {
+                "id": "6789895f-8e27-46ed-8bb5-7b1237932db1",
+                "name": "Milk (200.0ml)",
+                "checked": true
+            },
+            {
+                "id": "6b163038-22c2-407d-9464-2860c03ea5b7",
+                "name": "Peanut Butter (1.0tbsp)",
+                "checked": true
+            },
+            {
+                "id": "4fa52f84-5260-4f2a-8810-a01ec13aed14",
+                "name": "White Rice (100.0g)",
+                "checked": true
+            },
+            {
+                "id": "671f883c-d832-4223-81e8-1e1c92a3c163",
+                "name": "Egg (2.0piece)",
+                "checked": true
+            },
+            {
+                "id": "b2add500-552c-45c6-a310-63abcc0b381b",
+                "name": "Onion (1.0piece)",
+                "checked": true
+            },
+            {
+                "id": "957a3746-7038-4183-9d6f-c37f30fd6be9",
+                "name": "Olive Oil (1.0tbsp)",
+                "checked": true
+            }
+        ]
+    },
+    {
+        "id": "a24ddbad-b48f-4105-ad7d-80410bee6924",
+        "user_id": "123",
+        "title": "Cucumber Milk Juice, Yogurt Fruit Bowl",
+        "items": [
+            {
+                "id": "e7dd9870-a341-49ea-92ad-7e6fa92b81f0",
+                "name": "Cucumber (1.0piece)",
+                "checked": false
+            },
+            {
+                "id": "7a96c857-f242-4cec-ba66-8ea1eeab88ae",
+                "name": "Milk (200.0ml)",
+                "checked": false
+            },
+            {
+                "id": "67e94681-649c-44f1-b769-9274b875c74e",
+                "name": "Greek Yogurt (100.0g)",
+                "checked": false
+            },
+            {
+                "id": "b80a1de5-ce51-4236-927b-5ba8324033b1",
+                "name": "Apple (1.0piece)",
+                "checked": false
+            },
+            {
+                "id": "84926343-7518-458b-9666-6bb569cb5cb1",
+                "name": "Banana (1.0piece)",
+                "checked": false
+            },
+            {
+                "id": "b26c19c1-9fbd-4bfe-8703-ff86b97a4e7d",
+                "name": "Strawberries (100.0g)",
+                "checked": false
+            }
+        ]
+    }
+]
