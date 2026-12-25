@@ -6,6 +6,8 @@ import datetime
 from datetime import date, timedelta
 from typing import List, Dict, Any
 from globalData import *
+from app_paths import resource_path
+from nutrition import default_catalog, load_catalog, ingredient_nutrition, total_nutrition, nutrient_values
 
 """
 Recipe organizer and meal planner:
@@ -64,7 +66,8 @@ class Ingredient:
     nutritional information"""
     
     def __init__(self, name: str, category: str, quantity: float, unit: str,
-                 calories: float, protein: float, fat: float, carbs: float):
+                 calories: float, protein: float, fat: float, carbs: float,
+                 nutrition_basis_quantity=None, nutrition_basis_unit=None):
         self.name = name
         self.category = category
         self.quantity = quantity
@@ -73,42 +76,30 @@ class Ingredient:
         self.protein = protein
         self.fat = fat
         self.carbs = carbs
+        reference = default_catalog().get(name, {})
+        self.nutrition_basis_quantity = (nutrition_basis_quantity if nutrition_basis_quantity is not None
+                                         else reference.get("quantity"))
+        self.nutrition_basis_unit = nutrition_basis_unit or reference.get("unit")
     
+
     def to_dict(self) -> Dict[str, Any]:
-        #Convert ingredient to dictionary for JSON storage
-        return {"name": self.name, "category": self.category, "quantity": self.quantity,
-                "unit": self.unit, "calories": self.calories, "protein": self.protein,
-                "fat": self.fat, "carbs": self.carbs}
+        return dict(name=self.name, category=self.category, quantity=self.quantity, unit=self.unit,
+                    calories=self.calories, protein=self.protein, fat=self.fat, carbs=self.carbs,
+                    nutrition_basis_quantity=self.nutrition_basis_quantity,
+                    nutrition_basis_unit=self.nutrition_basis_unit)
     
     @classmethod #makes the method callable on the class itself without needing an instance
+
     def from_dict(cls, data: Dict[str, Any]) -> 'Ingredient':
-        #Create ingredient object from dictionary data
+        values = nutrient_values(data)
         return cls(name=data.get("name", ""), category=data.get("category", ""),
-                   quantity=data.get("quantity", 0.0), unit=data.get("unit", ""),
-                   calories=data.get("calories", 0.0), protein=data.get("protein", 0.0),
-                   fat=data.get("fat", 0.0), carbs=data.get("carbs", 0.0))
+                   quantity=data.get("quantity", 0), unit=data.get("unit", "g"), **values,
+                   nutrition_basis_quantity=data.get("nutrition_basis_quantity"),
+                   nutrition_basis_unit=data.get("nutrition_basis_unit"))
     
+
     def calculate_nutrition(self) -> Dict[str, float]:
-        #Calculate nutritional values based on quantity and unit
-        multiplier = self.quantity / 100.0
-        unit_lower = self.unit.lower()
-
-        # Convert different units to standard grams for calculation
-        match unit_lower:
-            case "ml": 
-                multiplier = self.quantity / 100.0
-            case "tbsp": 
-                multiplier *= 15
-            case "piece" | "slice": 
-                multiplier = self.quantity  # Direct count for pieces/slices
-            case _:  # "g" and any other units default to grams
-                multiplier = self.quantity / 100.0
-
-        # Return calculated nutritional values
-        return {"calories": round(self.calories * multiplier, 2),
-                "protein": round(self.protein * multiplier, 2),
-                "fat": round(self.fat * multiplier, 2),
-                "carbs": round(self.carbs * multiplier, 2)}
+        return ingredient_nutrition(self.to_dict())
 
 class Recipe:
     """Represents a recipe with ingredients and nutritional info"""
@@ -142,21 +133,9 @@ class Recipe:
                    remark=data.get("remark", ""),
                    meal_category=data.get("meal_category", "Other"))
     
-    def calculate_total_nutrition(self) -> Dict[str, float]:
-        #Calculate total nutrition for all ingredients in recipe
-        total_nutrition = {"calories": 0.0, "protein": 0.0, "fat": 0.0, "carbs": 0.0}
 
-        # Sum nutrition from all ingredients
-        for ingredient in self.ingredients:
-            nutrition = ingredient.calculate_nutrition()
-            for key in total_nutrition:
-                total_nutrition[key] += nutrition[key]
-        
-        # Round all values
-        for key in total_nutrition:
-            total_nutrition[key] = round(total_nutrition[key], 2)
-        
-        return total_nutrition
+    def calculate_total_nutrition(self) -> Dict[str, float]:
+        return total_nutrition([item.to_dict() for item in self.ingredients])
 
 class editMenu(tk.Frame):
     """Main application window for recipe and meal management"""
@@ -178,7 +157,7 @@ class editMenu(tk.Frame):
         # File names for data persistence
         self.meal_logs_file = "meal_logs.json"
         self.recipes_file = "recipes.json"
-        self.ingredients_file = "PartA_ingredient.json"
+        self.ingredients_file = str(resource_path("PartA_ingredient.json"))
         
         self.current_user = None
         
@@ -328,30 +307,10 @@ class editMenu(tk.Frame):
             self.filtered_recipes = []
             self.meal_logs = []
 
+
     def load_available_ingredients(self):
-        #Load available ingredients from JSON database
-        try:
-            if os.path.exists(self.ingredients_file):
-                with open(self.ingredients_file, 'r', encoding='utf-8') as f:
-                    ingredients_data = json.load(f)
-                    
-                self.available_ingredients = []
-                for category, items in ingredients_data.items():
-                    for item in items:
-                        if isinstance(item, dict):
-                            ingredient = Ingredient(
-                                name=item.get("name", ""),
-                                category=category,
-                                quantity=item.get("quantity", 100.0),
-                                unit=item.get("unit", "g"),
-                                calories=item.get("calories", 0.0),
-                                protein=item.get("protein", 0.0),
-                                fat=item.get("fat", 0.0),
-                                carbs=item.get("carbs", 0.0)
-                            )
-                            self.available_ingredients.append(ingredient)
-        except Exception as e:
-            print(f"Error loading ingredients: {e}")
+        self.available_ingredients = [Ingredient.from_dict(item)
+                                      for item in load_catalog(self.ingredients_file).values()]
     
     def save_data(self):
         #Save meal logs to JSON file
@@ -690,6 +649,7 @@ class editMenu(tk.Frame):
         self.recipe_ingredient_combo = ttk.Combobox(category_row, textvariable=self.recipe_ingredient_var,
                                             state="readonly", font=FONTS["body"], width=20)
         self.recipe_ingredient_combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self.recipe_ingredient_combo.bind('<<ComboboxSelected>>', self.update_ingredient_unit)
 
         # Quantity and unit selection
         quantity_row = ttk.Frame(top_frame, style='Main.TFrame')
@@ -709,10 +669,9 @@ class editMenu(tk.Frame):
                 bg=COLORS["card"],
                 fg=COLORS["text_light"]).pack(side=tk.LEFT, padx=(0, 10))
 
-        unit_combo = ttk.Combobox(quantity_row, textvariable=self.recipe_unit_var,
-                                values=["g", "ml", "tbsp", "piece", "slice"],
-                                state="readonly", font=FONTS["body"], width=10)
-        unit_combo.pack(side=tk.LEFT, padx=(0, 20))
+        self.recipe_unit_combo = ttk.Combobox(quantity_row, textvariable=self.recipe_unit_var,
+                                values=[], state="readonly", font=FONTS["body"], width=10)
+        self.recipe_unit_combo.pack(side=tk.LEFT, padx=(0, 20))
 
         StyledButton(quantity_row, text="➕ Add",
                     command=self.add_ingredient_to_recipe,
@@ -1011,6 +970,7 @@ class editMenu(tk.Frame):
         self.recipe_ingredient_combo['values'] = filtered_ingredients
         if filtered_ingredients:
             self.recipe_ingredient_var.set(filtered_ingredients[0])
+            self.update_ingredient_unit()
 
     def clear_recipe_form(self):
         #Clear all recipe editor fields
@@ -1035,7 +995,11 @@ class editMenu(tk.Frame):
             return
         
         ingredient_name = self.recipe_ingredient_var.get()
-        quantity = self.recipe_quantity_var.get()
+        try:
+            quantity = self.recipe_quantity_var.get()
+        except (ValueError, tk.TclError):
+            messagebox.showwarning("Invalid quantity", "Enter a positive finite number.")
+            return
         unit = self.recipe_unit_var.get()
         
         if not ingredient_name or quantity <= 0:
@@ -1053,6 +1017,14 @@ class editMenu(tk.Frame):
             messagebox.showerror("Error", "Selected ingredient not found in database")
             return
         
+        try:
+            item = selected_ingredient.to_dict()
+            item.update(quantity=quantity, unit=unit)
+            ingredient_nutrition(item)
+        except ValueError as exc:
+            messagebox.showwarning("Invalid ingredient quantity/unit", str(exc))
+            return
+
         # Add to ingredients listbox
         display_text = f"{selected_ingredient.name}: {quantity} {unit}"
         if hasattr(self, 'recipe_current_ingredients_listbox'):
@@ -1075,59 +1047,43 @@ class editMenu(tk.Frame):
         self.recipe_current_ingredients_listbox.delete(index)
         self.calculate_recipe_nutrition()
 
+
     def calculate_recipe_nutrition(self):
-        #Calculate and display total nutrition for current recipe
-        if not hasattr(self, 'recipe_current_ingredients_listbox'):
+        if not hasattr(self, "recipe_current_ingredients_listbox"):
             return
-        
-        total_nutrition = {"calories": 0.0, "protein": 0.0, "fat": 0.0, "carbs": 0.0}
-        
-        if hasattr(self, 'recipe_current_ingredients_listbox'):
-            ingredients_text = self.recipe_current_ingredients_listbox.get(0, tk.END)
-            
-            # Parse each ingredient line and calculate nutrition
-            for line in ingredients_text:
-                parts = line.split(": ")
-                if len(parts) >= 2:
-                    name_part = parts[0]
-                    qty_unit = parts[1].split(" ", 1)
-                    if len(qty_unit) >= 2:
-                        try:
-                            quantity = float(qty_unit[0])
-                            unit = qty_unit[1].strip()
-                            
-                            # Find matching ingredient
-                            for ing in self.available_ingredients:
-                                if ing.name == name_part:
-                                    multiplier = 1.0
-                                    base_factor = 100.0
-                                    
-                                    # Convert units to standard calculation
-                                    match unit.lower():
-                                        case "ml":
-                                            multiplier = quantity / base_factor
-                                        case "tbsp":
-                                            multiplier = (quantity * 15) / base_factor
-                                        case "piece" | "slice":
-                                            multiplier = quantity
-                                        case _:  # "g" and any other units
-                                            multiplier = quantity / base_factor
-                                    
-                                    # Add to totals
-                                    total_nutrition["calories"] += ing.calories * multiplier
-                                    total_nutrition["protein"] += ing.protein * multiplier
-                                    total_nutrition["fat"] += ing.fat * multiplier
-                                    total_nutrition["carbs"] += ing.carbs * multiplier
-                                    break
-                        except ValueError:
-                            continue
-        
-        # Update nutrition display variables
-        for key, value in total_nutrition.items():
-            total = round(value, 2)
-            unit = "g" if key != "calories" else "kcal"
-            if key in self.recipe_nutrition_vars:
-                self.recipe_nutrition_vars[key].set(f"{total} {unit}")
+        try:
+            totals = total_nutrition(self._recipe_ingredient_records())
+        except ValueError as exc:
+            for variable in self.recipe_nutrition_vars.values():
+                variable.set("N/A")
+            messagebox.showwarning("Nutrition reference needed", str(exc))
+            return
+        for key, value in totals.items():
+            suffix = "kcal" if key == "calories" else "g"
+            self.recipe_nutrition_vars[key].set(f"{value} {suffix}")
+
+    def update_ingredient_unit(self, event=None):
+        name = self.recipe_ingredient_var.get()
+        for ingredient in self.available_ingredients:
+            if ingredient.name == name:
+                self.recipe_unit_var.set(ingredient.unit)
+                if hasattr(self, "recipe_unit_combo"):
+                    self.recipe_unit_combo["values"] = [ingredient.unit]
+                return
+
+    def _recipe_ingredient_records(self):
+        records = []
+        for line in self.recipe_current_ingredients_listbox.get(0, tk.END):
+            name, amount = line.rsplit(": ", 1)
+            quantity, unit = amount.split(" ", 1)
+            reference = next((i for i in self.available_ingredients if i.name == name), None)
+            if reference is None:
+                raise ValueError(f"Missing catalog ingredient: {name}")
+            item = reference.to_dict()
+            item.update(quantity=float(quantity), unit=unit.strip())
+            ingredient_nutrition(item)
+            records.append(item)
+        return records
     
     def save_current_recipe(self):
         #Save current recipe to database
@@ -1157,6 +1113,12 @@ class editMenu(tk.Frame):
             messagebox.showerror("Error", "Please add at least one ingredient")
             return
         
+        try:
+            validated_records = self._recipe_ingredient_records()
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror("Cannot save recipe", str(exc))
+            return
+
         # Check for duplicate recipe names
         if not self.current_recipe:  
             for recipe in self.recipes:
@@ -1176,36 +1138,8 @@ class editMenu(tk.Frame):
                                         "Please use a different name.")
                     return
 
-        # Parse ingredients from listbox
-        ingredients = []
-        for line in ingredients_text:
-            parts = line.split(": ")
-            if len(parts) >= 2:
-                name_part = parts[0]
-                qty_unit = parts[1].split(" ", 1)
-                if len(qty_unit) >= 2:
-                    try:
-                        quantity = float(qty_unit[0])
-                        unit = qty_unit[1].strip()
-                        
-                        # Create ingredient objects
-                        for ing in self.available_ingredients:
-                            if ing.name == name_part:
-                                new_ingredient = Ingredient(
-                                    name=ing.name,
-                                    category=ing.category,
-                                    quantity=quantity,
-                                    unit=unit,
-                                    calories=ing.calories,
-                                    protein=ing.protein,
-                                    fat=ing.fat,
-                                    carbs=ing.carbs
-                                )
-                                ingredients.append(new_ingredient)
-                                break
-                    except ValueError:
-                        continue
-        
+        ingredients = [Ingredient.from_dict(item) for item in validated_records]
+
         # Update existing recipe or create new one
         if self.current_recipe:
             self.current_recipe.name = name

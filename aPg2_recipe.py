@@ -3,6 +3,8 @@ from tkinter import ttk, messagebox
 import json
 import os
 from globalData import *
+from app_paths import resource_path
+from nutrition import load_catalog, total_nutrition
 from aPg3_edit import editMenu
 
 """
@@ -20,7 +22,7 @@ class recipeMenu(tk.Frame):
         # Current user from shared variables
         self.current_user = shareVar.currentUser
         self.recipes_file = "recipes.json"
-        self.ingredients_file = "PartA_ingredient.json"
+        self.ingredients_file = str(resource_path("PartA_ingredient.json"))
         
         # Variables for recipe data
         self.selected_recipe = None
@@ -60,25 +62,9 @@ class recipeMenu(tk.Frame):
                 "You have not added any recipes yet."
             )
 
+
     def load_ingredients(self):
-        # Load ingredients data from JSON file for nutrition calculation
-        try:
-            if os.path.exists(self.ingredients_file):
-                with open(self.ingredients_file, 'r') as f:
-                    ingredients_data = json.load(f)
-                
-                # Transform data structure for quick lookup by ingredient name
-                for category, items in ingredients_data.items():
-                    for item in items:
-                        if isinstance(item, dict):
-                            self.available_ingredients[item.get("name", "")] = {
-                                "calories": item.get("calories", 0),
-                                "protein": item.get("protein", 0),
-                                "fat": item.get("fat", 0),
-                                "carbs": item.get("carbohydrates", 0)
-                            }
-        except Exception as e:
-            print(f"Error loading ingredients: {e}")
+        self.available_ingredients = load_catalog(self.ingredients_file)
     
     def set_back_callback(self, callback):
         # Set callback function for returning to main menu
@@ -333,35 +319,9 @@ class recipeMenu(tk.Frame):
         self.remarks_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar_remarks.pack(side=tk.RIGHT, fill=tk.Y)
     
+
     def calculate_nutrition(self, ingredients):
-        # Calculate total nutrition information for a list of ingredients
-        total_nutrition = {
-            "calories": 0,
-            "protein": 0,
-            "fat": 0,
-            "carbs": 0
-        }
-        
-        for ingredient in ingredients:
-            name = ingredient.get("name", "")
-            quantity = ingredient.get("quantity", 0)
-            unit = ingredient.get("unit", "g")
-            
-            if name in self.available_ingredients:
-                nutrition_data = self.available_ingredients[name]
-                
-                # Calculate multiplier based on quantity and unit
-                multiplier = self.calculate_multiplier(quantity, unit)
-                
-                # Add to total nutrition
-                for key in total_nutrition:
-                    total_nutrition[key] += nutrition_data[key] * multiplier
-        
-        # Round all values
-        for key in total_nutrition:
-            total_nutrition[key] = round(total_nutrition[key], 2)
-        
-        return total_nutrition
+        return total_nutrition(ingredients, self.available_ingredients)
     
     def update_recipe_nutrition_display(self, nutrition):
         # Update the recipe nutrition display with calculated values
@@ -377,21 +337,10 @@ class recipeMenu(tk.Frame):
         self.recipe_nutrition_vars["fat"].set("0 g")
         self.recipe_nutrition_vars["carbs"].set("0 g")
     
-    def calculate_multiplier(self, quantity, unit):
-        # Calculate multiplier for unit conversion to grams
-        multiplier = quantity / 100.0  # Default for grams
-        unit_lower = unit.lower()
-        
-        # Unit conversion factors for different measurement units
-        if unit_lower == "ml":
-            multiplier = quantity / 100.0  # ml is same as g for calculation
-        elif unit_lower == "tbsp":
-            multiplier = (quantity * 15) / 100.0
-        elif unit_lower == "piece" or unit_lower == "slice":
-            multiplier = quantity  # Piece/slice is counted directly
-        # "g" unit is already handled by the default case
-        
-        return multiplier
+
+    def calculate_multiplier(self, quantity, unit, reference_quantity, reference_unit):
+        from nutrition import portion_multiplier
+        return portion_multiplier(quantity, unit, reference_quantity, reference_unit)
     
     def load_recipes(self):
         # Load all recipes for current user from JSON file
@@ -401,7 +350,7 @@ class recipeMenu(tk.Frame):
         if not os.path.exists(self.recipes_file):
             return
 
-        with open(self.recipes_file, 'r') as f:
+        with open(self.recipes_file, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         if self.current_user not in data:
@@ -499,8 +448,13 @@ class recipeMenu(tk.Frame):
         
         # Calculate and display recipe nutrition information
         if ingredients and len(self.available_ingredients) > 0:
-            nutrition = self.calculate_nutrition(ingredients)
-            self.update_recipe_nutrition_display(nutrition)
+            try:
+                nutrition = self.calculate_nutrition(ingredients)
+                self.update_recipe_nutrition_display(nutrition)
+            except ValueError as exc:
+                for variable in self.recipe_nutrition_vars.values():
+                    variable.set("N/A")
+                messagebox.showwarning("Nutrition reference needed", str(exc))
         else:
             self.clear_recipe_nutrition_display()
         

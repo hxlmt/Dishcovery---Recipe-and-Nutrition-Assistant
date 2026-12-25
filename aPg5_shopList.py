@@ -62,7 +62,7 @@ COLORS = {
 def read_data():
     if os.path.exists('shopping_list.json'):
         try:
-            with open('shopping_list.json','r') as file:
+            with open('shopping_list.json','r', encoding='utf-8') as file:
                 return json.load(file)
         except json.JSONDecodeError:
             messagebox.showerror("Error", "shopping_list.json contains invalid JSON.")
@@ -78,7 +78,7 @@ shopping_list=read_data()
 #Save shopping list data to JSON file
 def save_data(data):
     try:
-        with open('shopping_list.json','w') as file:
+        with open('shopping_list.json','w', encoding='utf-8') as file:
             json.dump(data, file, indent=4)
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save shopping list:\n{e}")

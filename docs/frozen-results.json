@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "checks": [
+    "registration",
+    "login and main-window construction",
+    "unit selector: White Rice",
+    "unit selector: Butter",
+    "unit selector: Garlic",
+    "unit selector: Egg",
+    "independent reference-portion calorie example",
+    "editor nutrient: calories",
+    "editor nutrient: protein",
+    "editor nutrient: fat",
+    "editor nutrient: carbs",
+    "recipe saved",
+    "reference portion metadata persisted",
+    "model save/reload equality",
+    "Unicode recipe name round-trip",
+    "viewer nutrient: calories",
+    "viewer nutrient: protein",
+    "viewer nutrient: fat",
+    "viewer nutrient: carbs",
+    "editor reload equality",
+    "weekly meal save",
+    "cooking history display",
+    "shopping list generation/save",
+    "all bundled images available",
+    "storage initialization preserves existing recipes",
+    "no unexpected warning/error dialogs"
+  ],
+  "expected_nutrition": {
+    "calories": 401.0,
+    "protein": 15.4,
+    "fat": 21.8,
+    "carbs": 32.2
+  },
+  "dialogs": [
+    [
+      "showinfo",
+      [
+        "Register Successful",
+        "You can login now"
+      ]
+    ],
+    [
+      "showinfo",
+      [
+        "Login Successful",
+        "Welcome back,nutrition_test"
+      ]
+    ],
+    [
+      "showinfo",
+      [
+        "Success",
+        "Recipe created successfully!"
+      ]
+    ],
+    [
+      "showinfo",
+      [
+        "Success",
+        "Weekly plan saved with 1 meals"
+      ]
+    ]
+  ]
+}

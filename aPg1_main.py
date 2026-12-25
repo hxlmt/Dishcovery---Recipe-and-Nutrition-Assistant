@@ -1,10 +1,11 @@
 import tkinter as tk
+from app_paths import resource_path
 
 class mainMenu(tk.Frame):
     def __init__(self, parent):
         super().__init__(parent)
         
-        icon = tk.PhotoImage(file='imgstore/icon.png')
+        icon = tk.PhotoImage(file=str(resource_path('imgstore/icon.png')))
 
         iconlbl = tk.Label(self,image=icon,bg='#262626')
         iconlbl.place(relx=0.07,y=58)

@@ -1,6 +1,8 @@
 import tkinter as tk
 import json
 from globalData import *
+from app_paths import resource_path
+from nutrition import nutrient_values
 
 class igdMenu(tk.Frame):
     def __init__(self, parent):
@@ -8,7 +10,7 @@ class igdMenu(tk.Frame):
         
         tk.Label(self, text="Ingredient",bg='#262626',fg='#ffb3b3',font=('Courier',22,'bold')).place(x=10,y=10)
 
-        with open('PartA_ingredient.json','r') as f:
+        with open(resource_path('PartA_ingredient.json'),'r', encoding='utf-8') as f:
             self.data = json.load(f)
 
         bgBorder = tk.Frame(self,width=1000,height=80,bg='#4d4d4d')
@@ -52,6 +54,7 @@ class igdMenu(tk.Frame):
         self.cardUpdate()
 
     def create_card(self,parent,item,category):
+        item = dict(item, **nutrient_values(item))
         igdCard = tk.Frame(parent,bg='white',width=880,height=100)
         igdCard.pack(pady=5, padx=5, fill="x")
         #card name

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.build-venv/
+build/
+dist/
+*.spec
+*.exe
+*.log
+users.json
+recipes.json
+meal_logs.json
+shopping_list.json
+.DS_Store
+Thumbs.db

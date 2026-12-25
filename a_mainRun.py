@@ -1,3 +1,5 @@
+from app_paths import initialize_storage, resource_path
+initialize_storage()
 import tkinter as tk
 from globalData import *
 from aPg1_main import *
@@ -10,19 +12,19 @@ import json
 from tkinter import messagebox
 #qwertyuiopqwertyuiopqwertyuio
 
-os.system('cls')
+
 
 # check json file opened or not
 def checkJson():
     usersFile = "users.json"
     if not os.path.isfile(usersFile):
-        with open(usersFile,'w') as file1:
+        with open(usersFile,'w', encoding='utf-8') as file1:
             json.dump({},file1,indent=4)
 
 
     recipeFile = "recipes.json" 
     if not os.path.isfile(recipeFile):
-        with open(recipeFile,'w') as file2:
+        with open(recipeFile,'w', encoding='utf-8') as file2:
             json.dump({},file2,indent=4)
 
 checkJson()
@@ -62,7 +64,7 @@ class setup():
         welcomeLabel = tk.Label(clickframe1,text=f'Welcome back,\n{shareVar.currentUser}\nCheck out your recipes!'
                                 ,bg='#4d4d4d',fg='#ffffff',justify='left',font=('Arial',10,'bold'))
         welcomeLabel.place(x=10,y=10)
-        recipeimg = tk.PhotoImage(file='imgstore/recipeIcon.png')
+        recipeimg = tk.PhotoImage(file=str(resource_path('imgstore/recipeIcon.png')))
         recipeimglbl = tk.Label(clickframe1,image=recipeimg,bg='#4d4d4d')
         recipeimglbl.place(relx=0.5,rely=0.45,anchor='center')
         recipeimglbl.image = recipeimg
@@ -73,7 +75,7 @@ class setup():
         textLabel = tk.Label(clickframe2,text='Cuztomize your own recipe.',
                              bg='#4d4d4d',fg='#ffffff',justify='left',font=('Arial',10,'bold'))
         textLabel.place(x=10,y=10)
-        editimg = tk.PhotoImage(file='imgstore/editIcon.png')
+        editimg = tk.PhotoImage(file=str(resource_path('imgstore/editIcon.png')))
         editimglbl = tk.Label(clickframe2,image=editimg,bg='#4d4d4d')
         editimglbl.place(relx=0.3,rely=0.6,anchor='center')
         editimglbl.image = editimg 
@@ -82,13 +84,13 @@ class setup():
         editCreateClick.place(relx=0.65,rely=0.6,anchor='center')
 
         # click frame 3
-        igdimg = tk.PhotoImage(file='imgstore/igdIcon.png')
+        igdimg = tk.PhotoImage(file=str(resource_path('imgstore/igdIcon.png')))
         igdimglbl = tk.Label(clickframe3,image=igdimg,bg='#4d4d4d')
         igdimglbl.place(relx=0.5,rely=0.5,anchor='center')
         igdimglbl.image = igdimg
 
         # click frame 4
-        shoppingimg = tk.PhotoImage(file='imgstore/shoppingIcon.png')
+        shoppingimg = tk.PhotoImage(file=str(resource_path('imgstore/shoppingIcon.png')))
         shoppingimglbl = tk.Label(clickframe4,image=shoppingimg,bg='#4d4d4d')
         shoppingimglbl.place(relx=0.5,rely=0.5,anchor='center')
         shoppingimglbl.image = shoppingimg
@@ -171,13 +173,13 @@ class setup():
     def deleteBtn(self):
         to_delete_data = self.editMenu_frame.loadOption_var.get()
         self.currentUser = shareVar.get_currentUser()
-        with open('recipes.json','r') as f: 
+        with open('recipes.json','r', encoding='utf-8') as f: 
             data = json.load(f)
         if self.currentUser in data and to_delete_data in data[self.currentUser]:
             delete_msg = messagebox.askyesno('Delete recipe',f'Do you want to delete {to_delete_data}?')
             if delete_msg == True:
                 del data[self.currentUser][to_delete_data]
-                with open('recipes.json','w') as f: 
+                with open('recipes.json','w', encoding='utf-8') as f: 
                     json.dump(data,f,indent=4)
                 self.editMenu_frame.reset()
                 self.editMenu_frame.loadOption_var.set('')
@@ -304,11 +306,11 @@ class loginRegister():
     ##==================== Function part ====================
 
     def readUsers(self):
-        with open('users.json','r') as f:
+        with open('users.json','r', encoding='utf-8') as f:
             return json.load(f)
 
     def saveUsers(self,users):
-        with open('users.json','w') as f:
+        with open('users.json','w', encoding='utf-8') as f:
             json.dump(users,f,indent=4)
 
     # login function
@@ -355,4 +357,9 @@ class loginRegister():
         messagebox.showinfo('Register Successful','You can login now')
         self.show_login(None)
 
-LoginRegister = loginRegister()
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+        from smoke_verify import run
+        raise SystemExit(0 if run(sys.argv[2]) else 1)
+    LoginRegister = loginRegister()
